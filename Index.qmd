@@ -331,7 +331,8 @@ sum(is.na(Data_Orange$ER_09.26)) # two seedlings have NA for light
 
 ```
 
-Now, we check if there is no NA data for the orange. We built a data frame with all the seedlings to check in the field sheet.
+Now, we check if there is no NA data for the orange.
+We built a data frame with all the seedlings to check in the field sheet.
 
 ```{r}
 Missing_value_orange = Data_Orange[!complete.cases(Data_Orange[, -c(20:24)]),] # this is all the lines with missing value except for herbivory
@@ -479,7 +480,8 @@ We check if the diameter measurement are valid
 
 ## Captors data
 
-First, We import the data. For the TOMST captor, we need to redefine the separator.
+First, We import the data.
+For the TOMST captor, we need to redefine the separator.
 
 ```{r}
 # import Lascar data
@@ -1087,7 +1089,7 @@ Therefore, we chose to use a **negative binomiale distribution** (better than qu
 
 Package MASS
 
-## GLM negative binomial 
+## GLM negative binomial
 
 ```{r}
 model_negbin_0 = MASS::glm.nb( n ~ 1, data = Natality_analysis) # nul model AIC: 318.24 and  residual deviance = 55.087
@@ -1209,7 +1211,8 @@ ggplot(New_character, aes(x = factor(Logging), y = D_moy_09.26,)) +
 
 Information about non-parametric test :
 
-**Kruskal-Wallis** : non-parametric test (residuals do not need to follow a normal law). But the data need to be ordinal (which is the case with logging variable) and independent.
+**Kruskal-Wallis** : non-parametric test (residuals do not need to follow a normal law).
+But the data need to be ordinal (which is the case with logging variable) and independent.
 
 Here we study the rank (not the mean).
 
@@ -1217,7 +1220,8 @@ Question of research : Does it exist a difference for the central trend of the 4
 
 H0 : The study variable (diameter or height) is the same between all the groups, there is no difference in the central trend.
 
-H1 : At least one group present systematically higher or lower value than the other groups for the variable study. Therefore, it's distribution varies from the one of the other.
+H1 : At least one group present systematically higher or lower value than the other groups for the variable study.
+Therefore, it's distribution varies from the one of the other.
 
 If there is no difference between groups, the mean value of rank will be similar for all the groups.
 
