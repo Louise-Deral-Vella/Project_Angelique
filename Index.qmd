@@ -477,12 +477,6 @@ print(Only_in_orange)
 Merged_Pink_Orange <- full_join(pink_data_clean, Data_Orange, by = common_columns)
 ```
 
-We check if the diameter measurement are valid
-
-```{r}
-
-```
-
 ## Captors data
 
 First, We import the data. For the TOMST captor, we need to redefine the separator.
@@ -1027,7 +1021,7 @@ Plot_char = read.csv("charachteristics_plot.csv", header=T, sep=",", dec=".")
 
 # We will work only on the new seedlings that have appeared between march and september 2026
 Natality_analysis = subset(DATA, DATA$Bague >= 2000)
-Natality_analysis = DATA_orange %>% count(Placette)
+Natality_analysis = Natality_analysis %>% count(Placette)
 Natality_analysis = Natality_analysis[-c(46,47), ] # delete TZ
 Natality_analysis$Logging = Plot_char$type[match(Natality_analysis$Placette,Plot_char$Placette)]
 Natality_analysis$Density = Density_seedlings$n[match(Natality_analysis$Placette, Density_seedlings$Placette)]
@@ -1103,11 +1097,7 @@ Therefore, we chose to use a **negative binomiale distribution** (better than qu
 
 ### GLM negative binomial
 
-<<<<<<< HEAD
 Compare the model with the nul model
-=======
-## GLM negative binomial
->>>>>>> 54d01ca93eefb21ebb3c6aae61e0f9e8ac59a88a
 
 ```{r}
 model_negbin_0 = MASS::glm.nb( n ~ 1, data = Natality_analysis) # nul model 

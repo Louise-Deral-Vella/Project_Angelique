@@ -4,12 +4,17 @@ title: "Impact of logging on the regeneration of Dicorynia  guianensis"
 format:
   stylisharticle-pdf:
     keep-tex: true
+    toc: false
+    include-in-header:
+      text: |
+        \usepackage{ragged2e}
     # Color example, see "Text color"
     header-includes:
       \definecolor{grey}{RGB}{191, 191, 191}
   stylisharticle-html:
     # Color example, see "Text color"
     css: colors.css
+    toc: false
 # Authors (https://quarto.org/docs/journals/authors.html#author-schema)
 author:
   - name: Brice Maria, Deral-Vella Louise, Remy Florian, Papp Dora
@@ -64,8 +69,7 @@ packages_required <- c(
   # Add specific packages here
   "tidyverse", 
   "gt",
-  "katex"
-)
+  "katex","dplyr","tidyverse","stringr","sf","ggplot2","FactoMineR","factoextra","cowplot","emmeans","gtsummary","emmeans","ggpubr","lme4","lmtest","rstatix","ggeffects","multcomp","gt","multcompView")
 # Already installed?
 packages_installed <- vapply(
   packages_required, 
@@ -195,73 +199,493 @@ With $Y_i$ corresponding to average net increase of seedlings population during 
 
 The model 1 allowed to significantly reduce the residual deviance compare to the null model (Likelihood Ratio Test: χ² = 21.47, df = 2, p \< 0.001). The logging modalities have a significant impact on the number of new seedlings that germinated between march and September in a given plot (**N/10 m²)**. The average number of new seedlings per plot predicted by the model is presented in the Figure 1. The plots logged in 2024 present a higher number of new seedlings -30 new seedlings per plot estimated - than the on logged in 2020 - 6.82 new seedlings per plot estimated - (z.ratio = -3.661, p-value = 0.0007) and the control plots - 6.07 new seedlings per plot estimated - (z.ratio = -4.514, p-value \<0.0001). No difference of the number new seedlings have been seen between the plots logged in 2020 and the control ones (z.ratio = -0.386, p-value = 0.9213).
 
-::: {#fig-1}
-```{r}
-#| label: Figure 1
-#| out-width: 100%
-knitr::include_graphics("image/Fig1.png")
-```
-
-**Effect of** **logging modalities on the number of newly emerged seedlings between March and September (N/10 m²).** Large colored points represent model-estimated mean new seedling abundance, and error bars indicate the corresponding 95% confidence intervals. Small grey points represent individual observed values. Different letters indicate statistically significant differences between logging modalities.
-:::
-
-The model 2 showed that the density of conspecific seedlings (D/10m2) and juveniles per plot also have a significant impact on the number of new seedlings germinating (N/10m2) ($Deviance_0$ = 112.946, $Deviance_{mod}$ = 45.193 , p-value \< 2.2 e-16). The figure 2 shows the relation between the two variables. The higher the density of seedlings is, the higher the number of new seedlings is. With the summary of the model 2, the estimate of the density effect ( $\beta_1$ ) is 0.02962. Considering the logarithm link function associated with the negative binomial model, we can therefore said that the increase of 1 seedlings per plot is associated with an increase of 3,01% of the mean value expected for the number of new seedlings per plot.
-
-::: {#fig-2}
-```{r}
-#| label: Figure 2
-#| out-width: 100%
-
-knitr::include_graphics("image/Fig2.png") 
-
-```
-
-**Effect of pre-existing seedling and juvenile density (March 2026; D/10 m²) on the number of newly emerged seedlings between March and September 2026 (N/10 m²).** Grey points represent the observed data. The blue line shows the model-predicted relationship, and the shaded light-blue area represents the corresponding 95% confidence interval.
-:::
-
-#### Height and diameter of the new seedlings
-
-Seedling diameter and height differed significantly among logging modalities (Kruskal–Wallis tests: diameter, χ² = 70.57, p \< 0.001; height, χ² = 32.13, p \< 0.001). Pairwise Wilcoxon tests (Table 1) showed that seedlings in plots logged in 2024 had significantly larger diameters than those in plots logged in 2020 and control plots. Seedlings in plots logged in 2020 also had larger diameters than those in control plots. Regarding height, seedlings in both logged treatments were significantly taller than those in control plots, with no significant difference between the 2020 and 2024 logging treatments (p-value = 0.20).
-
-::: {#tbl-1}
+::: {#tab-0 fig-env="figure"}
 ```{r}
 #| label: Table 1
 #| out-width: 100%
-knitr::include_graphics("image/Table1.png") 
+
+knitr::include_graphics("image/Table1.png")
 ```
 
-**New seedlings characteristics and comparison between logging modalities.** Values are medians \[Q1–Q3\]. Different letters indicate significant differences between logging modalities based on pairwise Wilcoxon tests with Holm correction (p \< 0.05)."
+\footnotesize\justifying\textbf{New seedlings characteristics and comparison between logging modalities.} Values are medians \[Q1–Q3\]. Different letters indicate significant differences between logging modalities based on pairwise Wilcoxon tests with Holm correction (p \< 0.05).\normalsize
 :::
 
-### Seedlings and juveniles' mortality according to logging conditions
+::: {#fig-1 fig-env="figure"}
+```{r}
+#| label: Figure 1
+#| out-width: "100%"
+#| fig-width: 7
+#| fig-height: 5
+#| fig-align: center
+#| fig-pos: "H"
 
-The best-fitting model explaining seedling and juvenile mortality (Pm) included logging treatment and diameter as additive effects, with no interaction. Neither herbivory nor seedling density significantly improved model fit. The effect of logging treatment on mortality probability is presented in `fig-3`. Mortality probability was significantly lower in plots logged in 2024 than in both plots logged in 2020 and control plots (p \< 0.0001). However, no significant difference in mortality probability was detected between plots logged in 2020 and control plots (p = 0.6). Mortality probability also decreased significantly with increasing seedling and juvenile diameter (χ² = 52.319, p \< 0.0001). Specifically, each one-unit increase in diameter was associated with an approximately 30.5% decrease in the odds of mortality, regardless of logging treatment.
+library(emmeans)
+library(multcomp)
+library(multcompView)
+#DATA
+DATA = read.csv("ARTEMIA_seedling_monitoring_ALLDATA_09_2026.csv", header=T, sep=",", dec=".") # import all the data we have treated
 
-::: {#fig-3}
+Plot_char = read.csv("charachteristics_plot.csv", header=T, sep=",", dec=".")
+
+# Prepare the data set 
+DATA_mortality = subset(DATA, DATA$Bague<2000) # take only pink
+
+DATA_mortality = dplyr::select(DATA_mortality,Transect,Placette,Type,Bague,Piquet_ref,Azimut,Dist_m,Etat_09.25,Etat_09.26,Folmax_09.25,Folmax_03.26,N_feuil_09.25,N_herb_09.25,Herb_1_09.25,Herb_2_09.25,Herb_3_09.25,Herb_4_09.25,Herb_5_09.25,N_feuil_03.26,N_herb_03.26,Herb_1_03.26,Herb_2_03.26,Herb_3_03.26,Herb_4_03.26,Herb_5_03.26, Dist_skid_trails,D_moy_09.25,D_moy_03.26) # select the variable
+
+# Take out the control genetic
+DATA_mortality = subset(DATA_mortality, DATA_mortality$Type !="CONTROL_GENET")
+
+# Create the variable of density per 10m2 (chose the number of seedlings in 09.2025)
+Density_seedlings = DATA_mortality %>% subset(Etat_09.25 =="V") %>%count(Placette)
+
+Natality_analysis = subset(DATA, DATA$Bague >= 2000)
+Natality_analysis = Natality_analysis %>% count(Placette)
+Natality_analysis = Natality_analysis[-c(46,47), ] # delete TZ
+Natality_analysis$Logging = Plot_char$type[match(Natality_analysis$Placette,Plot_char$Placette)]
+Natality_analysis$Density = Density_seedlings$n[match(Natality_analysis$Placette, Density_seedlings$Placette)]
+Natality_analysis$Logging = ifelse(Natality_analysis$Logging=="CONTROL_CHABLIS", "CONTROL",Natality_analysis$Logging)
+
+Natality_analysis$n[is.na(Natality_analysis$n)] =0
+
+# model 
+model_negbin_Logged = MASS::glm.nb( n ~ Logging, data = Natality_analysis)
+
+# results of the model
+em_natality= emmeans(model_negbin_Logged, pairwise ~ Logging, type = "response",adjust = "tukey", mode="only")
+Fig1 <- as.data.frame(em_natality$emmeans)
+
+# letters for significativity 
+lettres <- cld( em_natality$emmeans, adjust = "tukey",Letters = letters)
+
+lettres <- as.data.frame(lettres)
+lettres$.group <- gsub(" ", "", lettres$.group)
+
+# Add letters to the data set
+Fig1 <- dplyr::left_join(Fig1,lettres[, c("Logging", ".group")],by = "Logging")
+
+Fig1$y_letter <- Fig1$asymp.UCL +max(Fig1$asymp.UCL, na.rm = TRUE) * 0.08
+
+p1= ggplot(Fig1, aes(x = Logging, y = response)) +
+  geom_jitter( data = Natality_analysis, aes(x = Logging, y = n), inherit.aes = FALSE, width = 0.12, color = "grey75", alpha = 0.6, size = 1.8) +
+  geom_point(aes(color = Logging),size = 3.5) +
+  geom_errorbar(aes(ymin = asymp.LCL,ymax = asymp.UCL, color = Logging),
+                width = 0.15,linewidth = 0.8 ) +
+  geom_text(
+    aes(y = y_letter, label = .group),
+    color = "black",
+    fontface = "bold",
+    size = 5
+  ) +
+  scale_color_manual(
+    values = c(
+      "CONTROL" = "grey50",
+      "EX_2020" = "#377EB8",
+      "EX_2024" = "#238B45"
+    )
+  ) +
+  
+  labs(
+    x = NULL,
+    y = "N/10 m²",
+    color=NULL
+  ) +
+  
+  scale_y_continuous(
+    breaks = seq(0, 70, by = 10),
+    limits = c(0, 70),
+    expand = expansion(mult = c(0, 0.02))
+  ) + guides(color = "none") +
+  
+  theme(
+    legend.position = "none",
+    
+    # Axis titles
+    axis.title.y = element_text(
+      size = 15,
+      face = "bold",
+      color = "black"
+    ),
+    
+    # Axis labels
+    axis.text.x = element_text(
+      size = 13,
+      face = "bold",
+      color = "black"
+    ),
+    
+    axis.text.y = element_text(
+      size = 12,
+      face = "plain",
+      color = "black"
+    ),
+    
+    # Full frame around the plotting area
+    panel.border = element_rect(
+      colour = "black",
+      fill = NA,
+      linewidth = 0.8
+    ),
+    
+    axis.line = element_blank(),
+    
+    axis.ticks = element_line(
+      color = "black",
+      linewidth = 0.8
+    ),
+    
+    axis.ticks.length = unit(3, "mm"),
+    panel.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ))
+
+p1
+
+
+
+```
+
+\footnotesize\justifying\textbf{Effect of logging modalities on the number of newly emerged seedlings between March and September (N/10 m²).} Large colored points represent model-estimated mean new seedling abundance, and error bars indicate the corresponding 95% confidence intervals. Small grey points represent individual observed values. Different letters indicate statistically significant differences between logging modalities.\normalsize
+:::
+
+::: {#fig-2 fig-env="figure"}
+```{r}
+#| label: Figure 2
+#| out-width: "100%"
+#| fig-width: 7
+#| fig-height: 5
+#| fig-align: center
+#| fig-pos: "H"
+
+model_negbin_density = MASS::glm.nb( n ~ Density, data = Natality_analysis)
+
+# Create value
+newdata = data.frame(Density = seq(min(Natality_analysis$Density),
+                                   max(Natality_analysis$Density),
+                                   length.out = 100))
+
+# Predict
+pred = predict(model_negbin_density, newdata,
+               type = "link",
+               se.fit = TRUE)
+
+newdata$fit <- exp(pred$fit)
+newdata$lower <- exp(pred$fit - 1.96 * pred$se.fit)
+newdata$upper <- exp(pred$fit + 1.96 * pred$se.fit)
+
+p2 = ggplot() +geom_point(data = Natality_analysis,aes(x = Density, y = n),alpha = 0.5,size = 2) + geom_ribbon(data = newdata,aes(x = Density, ymin = lower,ymax = upper),alpha = 0.2,fill = "steelblue") + geom_line(data = newdata,aes(x = Density, y = fit),color = "steelblue", linewidth = 1.2) +theme_classic() + labs(x = "D/10 m²",  y = "N/10 m²")+ annotate(
+  "text", x = 25, y = 25, label = "LR-χ² = 67.75\np < 0.001", size = 4, hjust = 0
+) +  theme(
+  
+  # Axis titles
+  axis.title.y = element_text(
+    size = 15,
+    face = "bold",
+    color = "black"
+  ),
+  
+  # Axis labels
+  axis.text.x = element_text(
+    size = 12,
+    face = "plain",
+    color = "black"
+  ),
+  
+  axis.text.y = element_text(
+    size = 12,
+    face = "plain",
+    color = "black"
+  ),
+  axis.title.x = element_text(
+    size = 15,
+    face = "bold",
+    color = "black"
+  ),
+  
+  # Full frame around the plotting area
+  panel.border = element_rect(
+    colour = "black",
+    fill = NA,
+    linewidth = 0.8
+  ),
+  
+  axis.line = element_blank(),
+  
+  axis.ticks = element_line(
+    color = "black",
+    linewidth = 0.8
+  ),
+  
+  axis.ticks.length = unit(3, "mm"),
+  panel.background = element_rect(
+    fill = "white",
+    colour = NA
+  ),
+  plot.background = element_rect(
+    fill = "white",
+    colour = NA
+  ))
+p2
+```
+
+\footnotesize\justifying\textbf{Effect of pre-existing seedling and juvenile density (March 2026; D/10 m²) on the number of newly emerged seedlings between March and September 2026 (N/10 m²).}Grey points represent the observed data. The blue line shows the model-predicted relationship, and the shaded light-blue area represents the corresponding 95% confidence interval.\normalsize
+:::
+
+::: {#fig-3 fig-env="figure"}
 ```{r}
 #| label: Figure 3
-#| out-width: 100%
-knitr::include_graphics("image/Fig3.png") 
+#| fig-width: 7
+#| fig-height: 5
+#| fig-align: center
+#| out-width: "100%"
+#| fig-pos: "H"
+library(lme4)
+
+# Prepare the data set 
+DATA_mortality = subset(DATA, DATA$Bague<2000) # take only pink
+
+DATA_mortality = dplyr::select(DATA_mortality,Transect,Placette,Type,Bague,Piquet_ref,Azimut,Dist_m,Etat_09.25,Etat_09.26,Folmax_09.25,Folmax_03.26,N_feuil_09.25,N_herb_09.25,Herb_1_09.25,Herb_2_09.25,Herb_3_09.25,Herb_4_09.25,Herb_5_09.25,N_feuil_03.26,N_herb_03.26,Herb_1_03.26,Herb_2_03.26,Herb_3_03.26,Herb_4_03.26,Herb_5_03.26, Dist_skid_trails,D_moy_09.25,D_moy_03.26) # select the variable
+
+# Take out the control genetic
+DATA_mortality = subset(DATA_mortality, DATA_mortality$Type !="CONTROL_GENET")
+
+# Create the variable of density per 10m2 (chose the number of seedlings in 09.2025)
+Density_seedlings = DATA_mortality %>% subset(Etat_09.25 =="V") %>%count(Placette)
+
+DATA_mortality$Density= Density_seedlings$n[match(DATA_mortality$Placette, Density_seedlings$Placette)]
+
+# Creat 1 colonne for foliole max 
+DATA_mortality$Folmax = ifelse(is.na(DATA_mortality$Folmax_09.25), DATA_mortality$Folmax_03.26, DATA_mortality$Folmax_09.25)
+
+# Create the variable of herbivory when we see the plant for the first time
+
+DATA_mortality$N_feuil = ifelse(is.na(DATA_mortality$N_feuil_09.25), DATA_mortality$N_feuil_03.26, DATA_mortality$N_feuil_09.25)
+
+DATA_mortality$N_herb = ifelse(is.na(DATA_mortality$N_herb_09.25), DATA_mortality$N_herb_03.26, DATA_mortality$N_herb_09.25)
+
+DATA_mortality$Herb_1 = ifelse(is.na(DATA_mortality$Herb_1_09.25), DATA_mortality$Herb_1_03.26, DATA_mortality$Herb_1_09.25)
+
+DATA_mortality$Herb_2 = ifelse(is.na(DATA_mortality$Herb_2_09.25), DATA_mortality$Herb_2_03.26, DATA_mortality$Herb_2_09.25)
+
+DATA_mortality$Herb_3 = ifelse(is.na(DATA_mortality$Herb_3_09.25), DATA_mortality$Herb_3_03.26, DATA_mortality$Herb_3_09.25)
+
+DATA_mortality$Herb_4 = ifelse(is.na(DATA_mortality$Herb_4_09.25), DATA_mortality$Herb_4_03.26, DATA_mortality$Herb_4_09.25)
+
+DATA_mortality$Herb_5 = ifelse(is.na(DATA_mortality$Herb_5_09.25), DATA_mortality$Herb_5_03.26, DATA_mortality$Herb_5_09.25)
+
+# Mean of the herbovie on the leaf eaten
+DATA_mortality$Herb_mean = rowMeans(DATA_mortality[,c(31:35)],na.rm=T)
+
+DATA_mortality$Herb_mean[DATA_mortality$Herb_mean=="NaN"]=0
+DATA_mortality$Herb_mean =  DATA_mortality$Herb_mean / 10 # to have frequencies
+
+DATA_mortality$Herb_plant = (DATA_mortality$Herb_mean * DATA_mortality$N_herb) / DATA_mortality$N_feuil
+
+# We can select the variables
+DATA_mortality_final = dplyr::select(DATA_mortality,Placette,Type,Bague,Piquet_ref,Azimut,Dist_m,Etat_09.26,Folmax,Density,Herb_plant, Dist_skid_trails) # select the variable
+
+# We add the logged variable
+DATA_mortality_final$Logging = Natality_analysis$Logging[match(DATA_mortality_final$Placette, Natality_analysis$Placette)]
+
+DATA_mortality_final$Logging = ifelse(DATA_mortality_final$Logging=="CONTROL_CHABLIS", "CONTROL",DATA_mortality_final$Logging)
+
+# We transform V into 1 en Morte into 0
+DATA_mortality_final$Etat = ifelse(DATA_mortality_final$Etat_09.26=="V",0,1)
+
+# Define the number of leaflet max as character
+DATA_mortality_final$Folmax = as.character(DATA_mortality_final$Folmax)
+
+# We add the diameter 
+DATA_mortality_final$Diameter = ifelse(is.na(DATA_mortality$D_moy_09.25),DATA_mortality$D_moy_03.26, DATA_mortality$D_moy_09.25)
+
+# Select 
+DATA_mortality_final = dplyr::select(DATA_mortality_final,Placette,Type,Bague,Etat,Folmax,Density,Herb_plant,Logging, Diameter)
+
+DATA_mortality_final = na.omit(DATA_mortality_final)
+
+model_mortality = glmer(Etat~ Logging + Diameter + (1 | Placette), data=DATA_mortality_final,family = binomial(link="logit"))
+
+# Marginal mean estimation
+emm_mortality = emmeans(model_mortality, ~ Logging,type = "response")
+Fig4 = as.data.frame(emm_mortality)
+
+# Post hoc and letters comparaison
+lettres = multcomp::cld(emm_mortality, adjust = "tukey",Letters = letters)
+lettres = as.data.frame(lettres)
+lettres$.group = gsub(" ", "", lettres$.group)
+
+Fig4 = dplyr::left_join(Fig4, lettres[, c("Logging", ".group")],by = "Logging")
+Fig4$y_letter = Fig4$asymp.UCL + max(Fig4$asymp.UCL, na.rm = TRUE) * 0.08
+
+p3 = ggplot(Fig4, aes(x = Logging, y = prob)) + geom_point( aes(color = Logging),size = 3.5 ) +
+  geom_errorbar( aes( ymin = asymp.LCL,ymax = asymp.UCL,color = Logging ),
+                 width = 0.15,linewidth = 0.8) +
+  geom_text( aes(y = y_letter, label = .group), color = "black",fontface = "bold",  size = 5 ) +
+  scale_color_manual( values = c( "CONTROL" = "grey50", "EX_2020" = "#377EB8", "EX_2024" = "#238B45" )) +
+  labs( x = NULL, y = "Pm",color=NULL) +
+   scale_y_continuous(
+     breaks = seq(0, 0.4, by = 0.05),
+     limits = c(0, 0.4),
+     expand = expansion(mult = c(0, 0.02))
+   ) + 
+  guides(color = "none") + 
+  theme(
+    legend.position = "none",
+    
+    # Axis titles
+    axis.title.y = element_text(
+      size = 15,
+      face = "bold",
+      color = "black"
+    ),
+    
+    # Axis labels
+    axis.text.x = element_text(
+      size = 13,
+      face = "bold",
+      color = "black"
+    ),
+    
+    axis.text.y = element_text(
+      size = 12,
+      face = "plain",
+      color = "black"
+    ),
+    
+    # Full frame around the plotting area
+    panel.border = element_rect(
+      colour = "black",
+      fill = NA,
+      linewidth = 0.8
+    ),
+    
+    axis.line = element_blank(),
+    
+    axis.ticks = element_line(
+      color = "black",
+      linewidth = 0.8
+    ),
+    
+    axis.ticks.length = unit(3, "mm"),
+    panel.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ))
+p3
+
 
 ```
 
-**Effect of logging treatment on the probability of mortality (Pm) among seedlings and juveniles.** Large colored points represent the model-estimated probabilities of mortality for each logging treatment, and error bars indicate the corresponding 95% confidence intervals.
+\footnotesize\justifying\textbf{Effect of logging treatment on the probability of mortality (Pm) among seedlings and juveniles.}Large colored points represent the model-estimated probabilities of mortality for each logging treatment, and error bars indicate the corresponding 95% confidence intervals.\normalsize
 :::
 
-### Net increase of population density of seedlings and juveniles according to the logging condition
-
-First, one observation from the 2024 logging treatment was excluded from the analysis because it had a strong influence on the model (leverage \> 1), possibly due to the extrapolation described in the Materials and Methods section. Welch's ANOVA revealed a significant effect of logging treatment on the net increase in seedling and juvenile population (F = 6.9, p = 0.014). Post hoc comparisons indicated a tendency towards a greater net increase in plots logged in 2024 than in plots logged in 2020 and control plots, although these differences were not statistically significant (p = 0.061 and p = 0.057, respectively). No significant difference was detected between plots logged in 2020 and control plots (p = 0.116). These results are presented in `fig-4`.
-
-::: {#fig-4}
+::: {#fig-4 fig-env="figure"}
 ```{r}
 #| label: Figure 4
-#| out-width: 100%
+#| fig-width: 7
+#| fig-height: 5
+#| fig-align: center
+#| out-width: "100%"
+#| fig-pos: "H"
 
-knitr::include_graphics("image/Fig4.png") 
+pop_increase_raw = DATA_mortality_final[, c(1,4,8)] %>% group_by(Placette,Logging) %>% summarise(dead = sum(Etat))
+pop_increase_raw$Logging = ifelse(pop_increase_raw$Logging=="CONTROL_CHABLIS", "CONTROL",pop_increase_raw$Logging)
+pop_increase_raw$New_seedlings = Natality_analysis$n[match(Natality_analysis$Placette,pop_increase_raw$Placette)]
+pop_increase_raw$New_seedlings = pop_increase_raw$New_seedlings *2
+pop_increase_raw$Net_increase = pop_increase_raw$New_seedlings - pop_increase_raw$dead
+
+pop_increase_raw_bis = pop_increase_raw[-4,]
+
+# We can do a ANOVA with Welsh correction 
+test_net_increase_bis = oneway.test(pop_increase_raw_bis$Net_increase~pop_increase_raw_bis$Logging, var.equal = F)
+
+
+# Now add to the graphic
+
+pw = pairwise.t.test(x = pop_increase_raw_bis$Net_increase,g = pop_increase_raw_bis$Logging,p.adjust.method = "BH",pool.sd = FALSE)
+
+pw_df = as.data.frame(as.table(pw$p.value)) %>% filter(!is.na(Freq)) %>%rename( group1 = Var1,group2 = Var2,p.adj = Freq)
+
+p_values = pw_df$p.adj
+names(p_values) <- paste(pw_df$group1, pw_df$group2, sep = "-")
+
+letters_df = multcompView::multcompLetters( p_values, threshold = 0.05)$Letters
+
+letters_df = data.frame( Logging = names(letters_df),letters = unname(letters_df))
+
+y_range = diff(range(pop_increase_raw_bis$Net_increase, na.rm = TRUE))
+
+positions = pop_increase_raw_bis %>%group_by(Logging) %>%summarise( y.position = max(Net_increase, na.rm = TRUE) + 0.08 * y_range,.groups = "drop")
+
+letters_df = left_join(letters_df, positions, by = "Logging")
+
+# Graph
+p4 = ggplot(pop_increase_raw_bis, aes(x = Logging, y = Net_increase, fill = Logging)) +geom_boxplot( outlier.shape = NA, alpha = 0.8, width = 0.6, colour = "grey30" ) + geom_jitter(  width = 0.12, alpha = 0.65, size = 1.8, colour = "grey65") +
+  geom_text(data = letters_df,aes(x = Logging, y = y.position, label = letters),inherit.aes = FALSE,size = 5) +
+  scale_fill_manual( values = c(  "CONTROL" = "grey50", "EX_2020" = "#377EB8", "EX_2024" = "#238B45")) +
+  scale_y_continuous(expand = expansion(mult = c(0.05, 0.15)) ) +
+   guides(color = "none") + labs( y = "Net increase", x = NULL ) +
+ 
+   theme(
+    legend.position = "none",
+    
+    # Axis titles
+    axis.title.y = element_text(
+      size = 15,
+      face = "bold",
+      color = "black"
+    ),
+    
+    # Axis labels
+    axis.text.x = element_text(
+      size = 13,
+      face = "bold",
+      color = "black"
+    ),
+    
+    axis.text.y = element_text(
+      size = 12,
+      face = "plain",
+      color = "black"
+    ),
+    
+    # Full frame around the plotting area
+    panel.border = element_rect(
+      colour = "black",
+      fill = NA,
+      linewidth = 0.8
+    ),
+    
+    axis.line = element_blank(),
+    
+    axis.ticks = element_line(
+      color = "black",
+      linewidth = 0.8
+    ),
+    
+    axis.ticks.length = unit(3, "mm"),
+    panel.background = element_rect(
+      fill = "white",
+      colour = NA
+    ),
+    plot.background = element_rect(
+      fill = "white",
+      colour = NA
+    ))
+
+p4
 
 ```
 
-**Net change in seedling population density according to logging treatment.** Small grey points represent individual observations. Boxplots show the median (central line), the interquartile range , and the whiskers indicate the data range excluding outliers. Different letters indicate statistically significant differences between logging treatments (BH-adjusted pairwise comparisons, p \~ 0.05).
+\footnotesize\justifying\textbf{Net change in seedling population density according to logging treatment.}Small grey points represent individual observations. Boxplots show the median (central line), the interquartile range, and the whiskers indicate the data range excluding outliers. Different letters indicate statistically significant differences between logging treatments (BH-adjusted pairwise comparisons, p \~ 0.05).\normalsize
 :::
 
 # Discussion
@@ -430,3 +854,5 @@ Quarto does not yet support all features of R Markdown. Unsolved issues are list
 - The `column` options in code chunks or `{.column-xxx}` div's can't be used in this template. They interfere with the two-column LaTeX layout. The template relies on other techniques to print full-width figures and tables.
 
 # Annexes
+
+::::
