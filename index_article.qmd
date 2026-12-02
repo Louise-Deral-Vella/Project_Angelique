@@ -1,5 +1,5 @@
 ---
-title: "Early demographic stages of Dicorynia guianensis in response to logging in French Guiana"
+title: "Early demographic stages of *Dicorynia guianensis* in response to logging in French Guiana"
 # Output formats
 format:
   stylisharticle-pdf:
@@ -17,7 +17,7 @@ format:
     toc: false
 # Authors (https://quarto.org/docs/journals/authors.html#author-schema)
 author:
-  - name: Brice Maria, Deral-Vella Louise, Remy Florian, Papp Dora
+  - name: Brice Maria, Deral-Vella Louise, Remy Florian, Papp Dóra
     affiliations:
       - name: Dummy Organization
         department: Scientific Department
@@ -31,8 +31,8 @@ author:
     corresponding: true
 # Abstract and Keywords
 abstract: |
-  This document is only a demo explaining how to use the Stylish Article template.
-keywords: [Logging, Regeneration, D. guianensis,Tropical forest, French Guyana]
+  Selective logging is widespread across the tropics, yet its effects on the earliest seedling recruitment stages of harvested timber species remain poorly documented. Here, we examined early regeneration of D. guianensis after selective logging at (site) by tracking seedling survival…. We found that Result, result. Our results highlight the importance of.
+keywords: [Logging, Regeneration, "*D. guianensis*",Tropical forest, French Guyana]
 # Bibliography
 reference-section-title: References
 bibliography: references.bib
@@ -145,7 +145,7 @@ Building on this demographic framework, we ask: how do tree seedling establishme
 
 To address this question our study is structured around four main components: (**1**) assessing the number of new seedlings entering the population in relation to logging history and seedling density; (**2**) compare the height and stem diameter distributions of newly established seedlings among logging history categories (**3**); analyzing seedling mortality in relation to stem diameter, herbivory rate, seedling density, and logging history; and (**4**) comparing net changes in seedling population size abundance among logging history categories.
 
-(**1**) We hypothesize that recent logging provide more favourable conditions for seedling establishment through increased resource availability and reduced competition (Bonnier and al., 2026 ; [Swaine & Agyeman, 2008](https://onlinelibrary.wiley.com/doi/10.1111/j.1744-7429.2007.00386.x); Jesel 2005; [Kusipalo and al, 1996](https://www.sciencedirect.com/science/article/pii/0378112795036547), [Rong Li and al, 2022 ](https://link.springer.com/article/10.1186/s13717-022-00363-3)) and that negative density-dependent effects reduce seedling establishment ([Harms et al. 2000](https://www.nature.com/articles/35006630article/10.1007/s00442-017-3842-3#ref-CR23);[ Umaña et al. 2016](https://www.journals.uchicago.edu/doi/10.1086/684174)). We expect the logging effect to diminish over time following logging, as canopy closure progresses and competition for resources increases ([Clark and al, 2012](https://www.sciencedirect.com/science/article/pii/S0378112712001958#s0015)). (**2**) We expect newly established seedlings in recently logged areas to have greater height and stem diameter ([van der Meer and al., 1998](https://www.cambridge.org/core/journals/journal-of-tropical-ecology/article/abs/tree-seedling-performance-in-canopy-gaps-in-a-tropical-rain-forest-at-nouragues-french-guiana/137C5EE8F29BA18566DAA46181A9C133) ; Jesel, 2005). (**3**) We hypothesize that seedling mortality varies with seedling diameter and logging history. We expect higher mortality among smaller seedlings in recently logged areas due to increased herbivory rates (Basset et al., 2002) and higher mortality among larger seedlings in unlogged areas and areas logged longer ago, due to increased competition for light (Jesel, 2005). We also expect that higher seedling density would increase mortality, though this increase should be smaller in recently logged areas where more light is available (Jesel, 2005; Gourlet-Fleury, 2002) (**4**) We expect seedling recruitment and mortality rates to converge between areas logged six years ago and undisturbed areas, reflecting a gradual recovery of forest demographic dynamics following logging ([Duah-Gyamfi and al., 2014](https://www.sciencedirect.com/science/article/pii/S0378112713007809)).
+(**1**) We hypothesize that recent logging provide more favourable conditions for seedling establishment through increased resource availability and reduced competition (Bonnier and al., 2026 ; [Swaine & Agyeman, 2008](https://onlinelibrary.wiley.com/doi/10.1111/j.1744-7429.2007.00386.x); Jesel 2005; [Kusipalo and al, 1996](https://www.sciencedirect.com/science/article/pii/0378112795036547), [Rong Li and al, 2022](https://link.springer.com/article/10.1186/s13717-022-00363-3)) and that negative density-dependent effects reduce seedling establishment ([Harms et al. 2000](https://www.nature.com/articles/35006630article/10.1007/s00442-017-3842-3#ref-CR23);[Umaña et al. 2016](https://www.journals.uchicago.edu/doi/10.1086/684174)). We expect the logging effect to diminish over time following logging, as canopy closure progresses and competition for resources increases ([Clark and al, 2012](https://www.sciencedirect.com/science/article/pii/S0378112712001958#s0015)). (**2**) We expect newly established seedlings in recently logged areas to have greater height and stem diameter ([van der Meer and al., 1998](https://www.cambridge.org/core/journals/journal-of-tropical-ecology/article/abs/tree-seedling-performance-in-canopy-gaps-in-a-tropical-rain-forest-at-nouragues-french-guiana/137C5EE8F29BA18566DAA46181A9C133) ; Jesel, 2005). (**3**) We hypothesize that seedling mortality varies with seedling diameter and logging history. We expect higher mortality among smaller seedlings in recently logged areas due to increased herbivory rates (Basset et al., 2002) and higher mortality among larger seedlings in unlogged areas and areas logged longer ago, due to increased competition for light (Jesel, 2005). We also expect that higher seedling density would increase mortality, though this increase should be smaller in recently logged areas where more light is available (Jesel, 2005; Gourlet-Fleury, 2002) (**4**) We expect seedling recruitment and mortality rates to converge between areas logged six years ago and undisturbed areas, reflecting a gradual recovery of forest demographic dynamics following logging ([Duah-Gyamfi and al., 2014](https://www.sciencedirect.com/science/article/pii/S0378112713007809)).
 
 # Materials and Methods {#markdown}
 
@@ -191,7 +191,7 @@ For the recruitment GLMs and survival GLMM, overdispersion was checked using che
 
 # Results
 
-## **Understory microclimate and canopy openness according to logging history** 	
+## **Understory microclimate and canopy openness according to logging history**
 
 Time since logging had a significant effect on the understory microclimate (Appendix B; Fig. B1). Daytime air and soil temperatures were higher in areas logged in 2024 than in areas logged in 2020 and unlogged forest. The increase was about 1.1–1.2 °C for air temperature (28.1 °C vs. 26.6–27.0 °C) and about 0.6–0.8 °C for soil temperature (p \< 0.001 for all four temperature variables). The stand logged in 2020 no longer differed from the control. Air humidity followed a different pattern: it was lowest in the 2024 stand (83.3%), intermediate in the control (85.3%) and highest in the 2020 stand (91.2%; p \< 0.001). Soil moisture did not differ between sites (p = 0.98).
 
