@@ -1,5 +1,5 @@
 ---
-title: "Project Roadmap" 
+title: "Project Angélique" 
 author: "Angelique Team" 
 format: html 
 editor: visual 
@@ -1425,10 +1425,76 @@ letters_height= get_letters(test_height)
 
 summary_data = New_character %>%group_by(Logging) %>% summarise(D_moy_09.26 = paste0(round(median(D_moy_09.26, na.rm = TRUE), 1)," [", round(quantile(D_moy_09.26, 0.25, na.rm = TRUE), 1),"–",round(quantile(D_moy_09.26, 0.75, na.rm = TRUE), 1),"]"),Haut_cm_09.26 = paste0(round(median(Haut_cm_09.26, na.rm = TRUE), 1)," [",round(quantile(Haut_cm_09.26, 0.25, na.rm = TRUE), 1), "–", round(quantile(Haut_cm_09.26, 0.75, na.rm = TRUE), 1), "]"), .groups = "drop")
 
-results_table = summary_data %>% left_join(letters_diameter, by = "Logging") %>% rename(letter_diameter = letters) %>%left_join(letters_height, by = "Logging") %>% rename(letter_height = letters) %>%
-  mutate(D_moy_09.26 = paste(D_moy_09.26, "(", letter_diameter, ")"), Haut_cm_09.26 = paste(Haut_cm_09.26, "(", letter_height, ")")) %>% dplyr::select(  Logging, D_moy_09.26,Haut_cm_09.26)
+results_table = summary_data %>%
+  left_join(letters_diameter, by = "Logging") %>%
+  rename(letter_diameter = letters) %>%
+  left_join(letters_height, by = "Logging") %>%
+  rename(letter_height = letters) %>%
+  mutate(
+    D_moy_09.26 = paste0(
+      D_moy_09.26, " (**", letter_diameter, "**)"
+    ),
+    Haut_cm_09.26 = paste0(
+      Haut_cm_09.26, " (**", letter_height, "**)"
+    )
+  ) %>%
+  dplyr::select(Logging, D_moy_09.26, Haut_cm_09.26)
 
-final_table = results_table %>%gt() %>%cols_label(D_moy_09.26 = "Diameter (mm)", Haut_cm_09.26 = "Height (cm)" ) %>%cols_align( align = "center",columns = everything())
+
+final_table = results_table %>%
+  gt() %>%
+  
+  # Column names
+  cols_label(
+    D_moy_09.26 = "Diameter (mm)",
+    Haut_cm_09.26 = "Height (cm)"
+  ) %>%
+  
+  # Render bold letters
+  fmt_markdown(
+    columns = c(D_moy_09.26, Haut_cm_09.26)
+  ) %>%
+  
+  # Center the values
+  cols_align(
+    align = "center",
+    columns = everything()
+  ) %>%
+  
+  # Bold first column
+  tab_style(
+    style = cell_text(weight = "bold"),
+    locations = cells_body(columns = Logging)
+  ) %>%
+  
+  # Borders around all cells
+  tab_style(
+    style = cell_borders(
+      sides = "all",
+      color = "black",
+      weight = px(1),
+      style = "solid"
+    ),
+    locations = cells_body(columns = everything())
+  ) %>%
+  
+  # Borders around column headings
+  tab_style(
+    style = cell_borders(
+      sides = "all",
+      color = "black",
+      weight = px(1),
+      style = "solid"
+    ),
+    locations = cells_column_labels(columns = everything())
+  ) %>%
+  tab_options(
+    table.font.size = px(18),
+    data_row.padding = px(18),
+    heading.title.font.size = px(18),
+    table.width = pct(80)
+  )
+
 
 final_table
 
@@ -1683,4 +1749,10 @@ ggsave("Fig4.png",
        width = 14, height = 8
 )
 
+```
+
+Mean of each modalities
+
+```{r}
+pop_increase_raw_bis %>% group_by(Logging) %>% summarise(mean(Net_increase))
 ```
