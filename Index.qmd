@@ -7,6 +7,7 @@ editor: visual
 
 Here, all the libraries needed for our project
 
+
 ```{r}
 options(repos = c(CRAN = "https://cloud.r-project.org"))
 # Models and statistics
@@ -49,8 +50,9 @@ library(patchwork)
 
 # Data manipulation (load last)
 install.packages("tidyverse")
-library(tidyverse)     
+library(tidyverse)
 ```
+
 
 # Compiling data tables and managing duplicates
 
@@ -80,7 +82,9 @@ str(light) # two columns are misidentified
 
 **Modifications of different data tables for "pink" seedlings**
 
-We select the columns of interest to avoid duplication with those already present in `previous_data`. We then rename the columns consistently to distinguish them from those of previous field campaigns. We also check the presence of duplicates.
+We select the columns of interest to avoid duplication with those already present in `previous_data`.
+We then rename the columns consistently to distinguish them from those of previous field campaigns.
+We also check the presence of duplicates.
 
 ```{r}
 # Modification of "browsing" table 
@@ -366,7 +370,8 @@ sum(is.na(Data_Orange$ER_09.26)) # two seedlings have NA for light
 
 ```
 
-Now, we check if there is no NA data for the orange. We built a data frame with all the seedlings to check in the field sheet.
+Now, we check if there is no NA data for the orange.
+We built a data frame with all the seedlings to check in the field sheet.
 
 ```{r}
 Missing_value_orange = Data_Orange[!complete.cases(Data_Orange[, -c(20:24)]),] # this is all the lines with missing value except for herbivory
@@ -511,7 +516,8 @@ Merged_Pink_Orange <- full_join(pink_data_clean, Data_Orange, by = common_column
 
 ## Captors data
 
-First, We import the data. For the TOMST captor, we need to redefine the separator.
+First, We import the data.
+For the TOMST captor, we need to redefine the separator.
 
 ```{r}
 # import Lascar data
@@ -1266,7 +1272,10 @@ Natality_analysis$Logging = ifelse(Natality_analysis$Logging=="CONTROL_CHABLIS",
 Natality_analysis$n[is.na(Natality_analysis$n)] =0
 ```
 
-We chose to use two separate models to investigate the effects of seedling density and logging. This distinction is important because these two effects are hierarchical: logging practices can directly influence the density of seedlings observed within the plots. Consequently, seedling density may partly reflect the effects of logging, rather than representing an entirely independent factor. Using separate models therefore allows us to disentangle these effects and assess their respective contributions.
+We chose to use two separate models to investigate the effects of seedling density and logging.
+This distinction is important because these two effects are hierarchical: logging practices can directly influence the density of seedlings observed within the plots.
+Consequently, seedling density may partly reflect the effects of logging, rather than representing an entirely independent factor.
+Using separate models therefore allows us to disentangle these effects and assess their respective contributions.
 
 ## Effect of logging
 
@@ -1371,7 +1380,8 @@ model_negbin_Logged |>
 
 No overdispersion is observed
 
-So we can now do the post-hoc test to understand the effect of each logging modalities on the average number of new seedlings per plot. We perform pairwise comparisons.
+So we can now do the post-hoc test to understand the effect of each logging modalities on the average number of new seedlings per plot.
+We perform pairwise comparisons.
 
 ```{r}
 emm = emmeans(model_negbin_Logged,"Logging",type="response") # obtain the adjusted means
@@ -1448,7 +1458,8 @@ As for the previous model, we start by testing a Poisson model.
 model_poisson = glm(n ~ Density,family="poisson", data=Natality_analysis)
 ```
 
-We know that the data do not follow perfectly a poisson law. We check if the model do not overdisperse.
+We know that the data do not follow perfectly a poisson law.
+We check if the model do not overdisperse.
 
 ```{r}
 summary(model_poisson)
@@ -1456,7 +1467,8 @@ model_poisson |>
   performance::check_overdispersion()
 ```
 
-The model overdisperse. Therefore we conduct a negative binomial model.
+The model overdisperse.
+Therefore we conduct a negative binomial model.
 
 ### GLM negative binomiale
 
@@ -1570,7 +1582,8 @@ ggplot(New_character, aes(x = factor(Logging), y = D_moy_09.26,)) +
 
 Information about non-parametric test :
 
-**Kruskal-Wallis** : non-parametric test (residuals do not need to follow a normal law). But the data need to be ordinal (which is the case with logging variable) and independent.
+**Kruskal-Wallis** : non-parametric test (residuals do not need to follow a normal law).
+But the data need to be ordinal (which is the case with logging variable) and independent.
 
 Here we study the rank (not the mean).
 
@@ -1578,7 +1591,8 @@ Question of research : Does it exist a difference for the central trend of the 4
 
 H0 : The study variable (diameter or height) is the same between all the groups, there is no difference in the central trend.
 
-H1 : At least one group present systematically higher or lower value than the other groups for the variable study. Therefore, it's distribution varies from the one of the other.
+H1 : At least one group present systematically higher or lower value than the other groups for the variable study.
+Therefore, it's distribution varies from the one of the other.
 
 If there is no difference between groups, the mean value of rank will be similar for all the groups.
 
@@ -1847,7 +1861,8 @@ Conclusion : herbivory and density are not significant.
 
 The best model is with diameter and logging, without interaction.
 
-We tested using the number of leaf and leaflet but the model failed to converge. Therefore, we prefer to use diameter as a proxy of age.
+We tested using the number of leaf and leaflet but the model failed to converge.
+Therefore, we prefer to use diameter as a proxy of age.
 
 Best model
 
