@@ -120,8 +120,7 @@ previous_data$Type_bis = ifelse(previous_data$Type=="CONTROL", "CONTROL","TRANSE
 
 ```
 
-**Combining datasets for data alignment\**
-We join all our "pink" data sets.
+\*\*Combining datasets for data alignment\*\* We join all our "pink" data sets.
 
 ```{r}
 pink_data = left_join(previous_data, browsing_pink, by=(c("Bague" = "Bague", "Type_bis" = "Type_bis")))
