@@ -1,5 +1,5 @@
 ---
-title: "Project Roadmap" 
+title: "Project Angélique" 
 author: "Angelique Team" 
 format: html 
 editor: visual 
@@ -7,41 +7,62 @@ editor: visual
 
 Here, all the libraries needed for our project
 
+
 ```{r}
+options(repos = c(CRAN = "https://cloud.r-project.org"))
 # Models and statistics
-library(lmerTest)      
+install.packages("lme4")
+library(lmerTest)
+install.packages("glmmTMB")
 library(glmmTMB)
+install.packages("lmtest")
 library(lmtest)
+install.packages("DHARMa")
 library(DHARMa)
+install.packages("emmeans")
 library(emmeans)
+install.packages("multcomp")
 library(multcomp)
+install.packages("multcompView")
 library(multcompView)
+install.packages("ggeffects")
 library(ggeffects)
+install.packages("rstatix")
 library(rstatix)
 
 # Spatial data
+install.packages("sf")
 library(sf)
 
 # Tables
+install.packages("gtsummary")
+install.packages("gt")
 library(gtsummary)
 library(gt)
 
 # Plots
+install.packages("ggpubr")
+install.packages("cowplot")
+install.packages("patchwork")
 library(ggpubr)
 library(cowplot)
 library(patchwork)
 
 # Data manipulation (load last)
-library(tidyverse)     
+install.packages("tidyverse")
+library(tidyverse)
 ```
+
 
 # Compiling data tables and managing duplicates
 
 ## Seedlings
 
-### Pink seedlings
+### Pink seedlings (Seedlings measured for the first time in September 2025-March 2026)
 
-Importing DATA
+**Importing DATA**
+
+We import data from previous field campaigns (`previous_data`), as well as data collected this year on browsing (`browsing_pink`), ecophysiology (`growth_pink`), and light (`light`).
 
 ```{r}
 previous_data = read.csv("Raw_data/ARTEMIA_suivi_plantules_ALLDATA_03-2026.csv", header =T, sep=",",dec=".") # data import
@@ -59,7 +80,11 @@ str(light) # two columns are misidentified
 
 ```
 
-Modifications of different data tables for "pink" seedlings
+**Modifications of different data tables for "pink" seedlings**
+
+We select the columns of interest to avoid duplication with those already present in `previous_data`.
+We then rename the columns consistently to distinguish them from those of previous field campaigns.
+We also check the presence of duplicates.
 
 ```{r}
 # Modification of "browsing" table 
@@ -99,7 +124,7 @@ previous_data$Type_bis = ifelse(previous_data$Type=="CONTROL", "CONTROL","TRANSE
 
 ```
 
-Combining datasets for data alignment
+\*\*Combining datasets for data alignment\*\* We join all our "pink" data sets.
 
 ```{r}
 pink_data = left_join(previous_data, browsing_pink, by=(c("Bague" = "Bague", "Type_bis" = "Type_bis")))
@@ -109,7 +134,7 @@ pink_data_clean = pink_data[,-c(1,68)]
 sum(is.na(pink_data_clean$ER_09.26))
 ```
 
-Now we check the problem of two columns of "state alive and death
+Now we check the problem of two columns of state alive and death in our dataset
 
 ```{r}
 # First change the "/" and "-" into NA
@@ -133,7 +158,7 @@ pink_data_clean$Etat_09.26.y  = ifelse(pink_data_clean$Etat_09.26.y ==""&pink_da
 pink_data_clean = pink_data_clean[,-66]
 ```
 
-Now we create a data frame with the seedlings having NA for the mesure of 09/2026 and the data.frame for the death/alive seedlings
+Now we create a data frame with the seedlings having NA for the measure of 09/2026 and the data.frame for the death/alive seedlings.
 
 ```{r}
 Missing_value_pink = pink_data_clean[!complete.cases(pink_data_clean[, -c(1:65,75:79)]),] # this is all the lines with missing value except for herbivory
@@ -163,36 +188,37 @@ Rename columns for association of data set
 pink_data_clean = pink_data_clean %>% rename(Etat_09.26 = Etat_09.26.y)
 ```
 
-herbivory (insect) detection of inconsistencies
+**Herbivory (insect) detection of inconsistencies**
 
-(modified directly on the data)
+The correction were directly modified on the dataset.
 
 ```{r}
-#On cherche les colones qui ont des incoherences d'herbivory
+#We are looking for columns that have inconsistencies in herbivory
 df_checked_pink <- pink_data_clean %>%
   rowwise() %>%
   mutate(
-    # Compter les colonnes Herb_1:Herb_5 qui sont ni NA ni 0
+# Count the columns Herb_1:Herb_5 that are neither NA nor 0
     n_herb_cols = sum(!is.na(c_across(Herb1_09.26:Herb5_09.26)) & c_across(Herb1_09.26:Herb5_09.26) != 0),
     
-    # Valeur attendue (N_herb plafonné à 5)
+# Expected value (N_herb capped at 5)
     attendu = ifelse(Nherb_09.26 > 5, 5, Nherb_09.26),
     
-    # Test de cohérence
+# Test of consistency
     erreur = n_herb_cols != attendu
   ) %>%
   ungroup()
 
-# Filtrer uniquement les incohérences
+# Filter only inconsistency
 df_checked_pink <- df_checked_pink %>% filter(erreur)
 
 ```
 
-Creation of a predicted diameter
+**Diameter check**
+
+Creation of a predicted diameter : The idea is to make a correction when the two measured diameters are too different.
 
 ```{r}
-
-# Détection des valeurs de diamètre trop différentes
+# Detection of diameter values that are too different
 err_diam_pink <- pink_data_clean %>%
   mutate(
     diff_pct_Diam = abs(D2_mm_09.26 - D1_mm_09.26) /
@@ -202,7 +228,7 @@ err_diam_pink <- pink_data_clean %>%
   filter(diff_pct_Diam >= 20 & diff_Diam >= 0.5)
 
 
-# Régression linéaire
+# Linear regression
 df_filtered_rose <- pink_data_clean %>%
   mutate(
     D_moy_09.26 = (D1_mm_09.26 + D2_mm_09.26) / 2,
@@ -212,20 +238,20 @@ df_filtered_rose <- pink_data_clean %>%
   ) %>%
   filter(diff_pct_Diam <= 20 & diff_Diam <= 0.5)
 
-# Ajustement du modèle de prédiction
+
 m_quad_rose <- lm(
   D_moy_09.26 ~ Haut_cm_09.26 + I(Haut_cm_09.26^2),
   data = df_filtered_rose
 )
 
-# Application du modèle : ajout du diamètre moyen et de la prédiction
+# Adding the average diameter and the prediction
 pink_data_clean <- pink_data_clean %>%
   mutate(
     D_moy_09.26 = (D1_mm_09.26 + D2_mm_09.26) / 2,
     Pred_D_moy_09.26 = predict(m_quad_rose, newdata = pink_data_clean)
   )
 
-# Ajout des prédictions dans le tableau des diamètres incohérents
+# Added predictions to the table of inconsistent diameters
 err_diam_pink <- err_diam_pink %>%
   left_join(
     pink_data_clean %>%
@@ -235,8 +261,7 @@ err_diam_pink <- err_diam_pink %>%
     suffix = c("", "_pred")
   )
 
-# Remplacement du diamètre moyen par le diamètre le plus proche
-# de la prédiction
+#Replacing the average diameter with the closest diameter of prediction
 err_diam_pink <- err_diam_pink %>%
   mutate(
     D_closest = ifelse(
@@ -249,7 +274,7 @@ err_diam_pink <- err_diam_pink %>%
   mutate(D_moy_09.26 = D_closest) %>%
   select(-D_closest, -diff_pct_Diam, -diff_Diam)
 
-# On ajoute les lignes corrigées au tableau original
+# The corrected rows are added to the original table
 pink_data_clean <- pink_data_clean %>%
   anti_join(
     err_diam_pink,
@@ -265,6 +290,8 @@ pink_data_clean <- pink_data_clean %>%
 Importing data corresponding to new seedlings - "orange" data tables
 
 The data are in "raw_data_modified" file because the empty lines were delete directly in Excel.
+
+As before we import all the data obtained during the field campaign
 
 ```{r}
 Browsing_Orange = read.csv("Raw_data/ Abrout_ORANGE.csv", header=T, sep=";", dec=",")
@@ -353,7 +380,7 @@ write.csv(Missing_value_orange, "Missing_value_orange.csv")
 
 ```
 
-Rename data set orange columns as data set pinf to merge
+Rename data set orange columns as data set "pink" to merge
 
 ```{r}
 Data_Orange = Data_Orange %>% rename(Piquet_ref = Piquet_Ref)
@@ -362,35 +389,40 @@ Data_Orange = Data_Orange %>% rename(Transect = T)
 Data_Orange = Data_Orange[,-c(1,10)]
 ```
 
+**Check herbivory**
+
 herbivory (insect) detection of inconsistencies
 
-(modified directly on the data)
+As before, the errors were corrected directly on the data set.
 
 ```{r}
 df_checked <- Data_Orange %>%
   rowwise() %>%
   mutate(
-    # Compter les colonnes Herb_1:Herb_5 qui sont ni NA ni 0
+
+# Count the columns Herb_1:Herb_5 that are neither NA nor 0
     n_herb_cols = sum(!is.na(c_across(Herb1_09.26:Herb5_09.26)) & c_across(Herb1_09.26:Herb5_09.26) != 0),
     
-    # Valeur attendue (N_herb plafonné à 5)
+# Expected value (N_herb capped at 5)
     attendu = ifelse(Nherb_09.26 > 5, 5, Nherb_09.26),
     
-    # Test de cohérence
+# Consistency test
     erreur = n_herb_cols != attendu
   ) %>%
   ungroup()
 
-# Filtrer uniquement les incohérences
+# Filter only the inconsistencies
 df_checked <- df_checked %>% filter(erreur)
 
 
 ```
 
+**Check diameter**
+
 Creation of a predicted diameter
 
 ```{r}
-# Détection des valeurs de diamètre trop différentes
+# Detection of diameter values that are too different
 err_diam_orange <- Data_Orange %>%
   mutate(
     diff_pct_Diam = abs(D2_mm_09.26 - D1_mm_09.26) /
@@ -400,7 +432,7 @@ err_diam_orange <- Data_Orange %>%
   filter(diff_pct_Diam >= 20 & diff_Diam >= 0.5)
 
 
-# Régression linéaire
+# Linear regression
 df_filtered_orange <- Data_Orange %>%
   mutate(
     D_moy_09.26 = (D1_mm_09.26 + D2_mm_09.26) / 2,
@@ -410,20 +442,19 @@ df_filtered_orange <- Data_Orange %>%
   ) %>%
   filter(diff_pct_Diam <= 20 & diff_Diam <= 0.5)
 
-# Ajustement du modèle de prédiction
 m_quad_orange <- lm(
   D_moy_09.26 ~ Haut_cm_09.26 + I(Haut_cm_09.26^2),
   data = df_filtered_orange
 )
 
-# Application du modèle : ajout du diamètre moyen et de la prédiction
+# Adding the average diameter and prediction to the dataset
 Data_Orange <- Data_Orange %>%
   mutate(
     D_moy_09.26 = (D1_mm_09.26 + D2_mm_09.26) / 2,
     Pred_D_moy_09.26 = predict(m_quad_orange, newdata = Data_Orange)
   )
 
-# Ajout des prédictions dans le tableau des diamètres incohérents
+# Added predictions to the table of inconsistent diameters
 err_diam_orange <- err_diam_orange %>%
   left_join(
     Data_Orange %>%
@@ -434,8 +465,7 @@ err_diam_orange <- err_diam_orange %>%
   )
 
 
-# Remplacement du diamètre moyen par le diamètre le plus proche
-# de la prédiction
+#Replacing the average diameter with the closest diameter of prediction
 err_diam_orange <- err_diam_orange %>%
   mutate(
     D_closest = ifelse(
@@ -448,7 +478,7 @@ err_diam_orange <- err_diam_orange %>%
   mutate(D_moy_09.26 = D_closest) %>%
   select(-D_closest, -diff_pct_Diam, -diff_Diam)
 
-# On ajoute les lignes corrigées au tableau original
+# The corrected rows are added to the original table
 Data_Orange <- Data_Orange %>%
   anti_join(
     err_diam_orange,
@@ -484,12 +514,6 @@ print(Only_in_orange)
 Merged_Pink_Orange <- full_join(pink_data_clean, Data_Orange, by = common_columns)
 ```
 
-We check if the diameter measurement are valid
-
-```{r}
-
-```
-
 ## Captors data
 
 First, We import the data.
@@ -498,7 +522,7 @@ For the TOMST captor, we need to redefine the separator.
 ```{r}
 # import Lascar data
 Lascar = read.table("Captor_data/Alldata_LASCARS.csv", header=T, sep=",", dec=".")
-Lascar[49004,6]="T5_2_20" # correction d'une donnée mal écrite
+Lascar[49004,6]="T5_2_20" # correction of incorrectly written data
 # import Tomst data
 TOMST = readLines("Captor_data/Alldata_TOMST.csv")
 TOMST = gsub('^"|"$', '', TOMST) # I need to correct the sep definition
@@ -591,7 +615,7 @@ Read the skid trails layer
 Geom_Skid_Trail <- st_read("Mapping/previous_layers/pistes_debardage.gpkg")
 ```
 
-calculate distances
+Calculate distances
 
 ```{r}
 # We only keep the seedlings located in the transects, excluding those in the control plot, since it contains no skid trails
@@ -636,7 +660,7 @@ write.csv(Merged_Pink_Orange, "Exported_data/ARTEMIA_seedling_monitoring_ALLDATA
 
 ## Importing Data
 
-### Data
+We import the data of TOMST and LASCARS sensors
 
 ```{r}
 TOMST <- read.csv("Captor_data/Alldata_TOMST.csv", header = T, sep = ";", dec = ",")
@@ -664,6 +688,7 @@ TOMST <- TOMST %>% mutate(serial_number = as.character(serial_number)) %>% mutat
 TOMST <- TOMST %>% mutate(type = ifelse(Transect == "T1" | Transect == "T2" | Transect == "T3" , "Ex_2024", ifelse(Transect == "T4" | Transect == "T5" | Transect == "T6", "Ex_2020","control")))
 
 # We create our dataframe : 
+# Air temperature at 14 cm during day
 data_T_air_14cm_day <- TOMST %>% 
   filter(height == "air 14 cm", Hour >= 6, Hour <= 17) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -672,6 +697,7 @@ data_T_air_14cm_day <- TOMST %>%
   summarise(T_air_14cm = mean(T_air_14cm, na.rm = TRUE), n = n(), .groups = "drop") %>%
   filter(n == 48) %>% select(-n)
 
+# Air temperature at 14 cm during night
 data_T_air_14cm_night <- TOMST %>% 
   filter(height == "air 14 cm", Hour <= 5 | Hour >= 18) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -682,6 +708,7 @@ data_T_air_14cm_night <- TOMST %>%
   filter(n == 48) %>% select(-n) %>% 
   rename(Date = night_date)
 
+# Soil temperature at 16 cm during day
 data_T_soil_16cm_day <- TOMST %>% 
   filter(height == "soil 16 cm", Hour >= 6, Hour <= 17) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -690,6 +717,7 @@ data_T_soil_16cm_day <- TOMST %>%
   summarise(T_soil_16cm = mean(T_soil_16cm, na.rm = TRUE), n = n(), .groups = "drop") %>%
   filter(n == 48) %>% select(-n)
 
+# Soil temprature at 16 cm during night
 data_T_soil_16cm_night <- TOMST %>% 
   filter(height == "soil 16 cm", Hour <= 5 | Hour >= 18) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -700,6 +728,7 @@ data_T_soil_16cm_night <- TOMST %>%
   filter(n == 48) %>% select(-n) %>% 
   rename(Date = night_date)
 
+# Soil temperature at 26cm during day
 data_T_soil_26cm_day <- TOMST %>% 
   filter(height == "soil 26 cm", Hour >= 6, Hour <= 17) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -708,6 +737,7 @@ data_T_soil_26cm_day <- TOMST %>%
   summarise(T_soil_26cm = mean(T_soil_26cm, na.rm = TRUE), n = n(), .groups = "drop") %>%
   filter(n == 48) %>% select(-n)
 
+# Soil temperature at 26cm during night
 data_T_soil_26cm_night <- TOMST %>% 
   filter(height == "soil 26 cm", Hour <= 5 | Hour >= 18) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -718,6 +748,7 @@ data_T_soil_26cm_night <- TOMST %>%
   filter(n == 48) %>% select(-n) %>% 
   rename(Date = night_date)
 
+# Soil humidity during day
 data_H_soil_day <- TOMST %>% 
   filter(height == "soil 18-33 cm", Hour >= 6, Hour <= 17) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -726,6 +757,7 @@ data_H_soil_day <- TOMST %>%
   summarise(H_soil = mean(H_soil, na.rm = TRUE), n = n(), .groups = "drop") %>%
   filter(n == 48) %>% select(-n)
 
+# Soil humidity during night
 data_H_soil_night <- TOMST %>% 
   filter(height == "soil 18-33 cm", Hour <= 5 | Hour >= 18) %>% 
   select(serial_number, Date, Hour, value, Transect, type) %>% 
@@ -757,6 +789,7 @@ LASCARS <- LASCARS %>% mutate(Transect = ifelse(startsWith(id_capteur, "T1"), "T
 LASCARS <- LASCARS %>% mutate(type = ifelse(Transect == "T1" | Transect == "T2" | Transect == "T3" , "Ex_2024", ifelse(Transect == "T4" | Transect == "T5" | Transect == "T6", "Ex_2020", "control")))
 
 # We create our dataframe : 
+#Air temperature 150 cm during day
 data_T_air_1m50_day <- LASCARS %>% 
   filter(Hour >= 6, Hour <= 17) %>% 
   select(id_capteur, Date, Hour, celsius_c, Transect, type) %>% 
@@ -765,6 +798,7 @@ data_T_air_1m50_day <- LASCARS %>%
   summarise(T_air_1m50 = mean(T_air_1m50, na.rm = TRUE), n = n(), .groups = "drop") %>%
   filter(n == 24) %>% select(-n)
 
+#Air temperature 150 cm during night
 data_T_air_1m50_night <- LASCARS %>% 
   filter(Hour <= 5 | Hour >= 18) %>% 
   select(id_capteur, Date, Hour, celsius_c, Transect, type) %>% 
@@ -775,6 +809,7 @@ data_T_air_1m50_night <- LASCARS %>%
   filter(n == 24) %>% select(-n) %>% 
   rename(Date = night_date)
 
+#Air humidity 150 cm during day
 data_H_air_day <- LASCARS %>% 
   filter(Hour >= 6, Hour <= 17) %>% 
   select(id_capteur, Date, Hour, humidity_percent_rh, Transect, type) %>% 
@@ -783,6 +818,7 @@ data_H_air_day <- LASCARS %>%
   summarise(H_air = mean(H_air, na.rm = TRUE), n = n(), .groups = "drop") %>%
   filter(n == 24) %>% select(-n)
 
+#Air humidity 150 cm during night
 data_H_air_night <- LASCARS %>% 
   filter(Hour <= 5 | Hour >= 18) %>% 
   select(id_capteur, Date, Hour, humidity_percent_rh, Transect, type) %>% 
@@ -794,7 +830,9 @@ data_H_air_night <- LASCARS %>%
   rename(Date = night_date)
 ```
 
-### Canopy Openess
+### Canopy Openness
+
+We create a data set with only the values of canopy openness per plots.
 
 ```{r}
 CO <- Merged_Pink_Orange %>% select(Transect, Placette, CO_mean_09.25) %>% filter(!is.na(CO_mean_09.25)) %>% group_by(Placette) %>% summarise(Transect = first(Transect),CO_mean_09.25 = mean(CO_mean_09.25)) %>% ungroup()
@@ -815,13 +853,17 @@ CO <- CO %>% mutate(Transect = ifelse(startsWith(Placette, "T1"), "T1", ifelse(s
 CO <- CO %>% mutate(type = ifelse(Transect == "T1" | Transect == "T2" | Transect == "T3" , "Ex_2024", ifelse(Transect == "T4" | Transect == "T5" | Transect == "T6", "Ex_2020", "control")))
 ```
 
-## Statistic
+## **Understory microclimate and canopy openness according to logging history - Models**
+
+We define colors for the 3 logging history conditions considered.
 
 ```{r}
 cols_type <- c("control" = "grey50", "Ex_2020" = "#377EB8", "Ex_2024" = "#238B45")
 ```
 
-### models
+### We fit the models to our data
+
+Model to compare air temperatures at 14 cm during day according to logging history modalities.
 
 ```{r}
 # Model: all daily values, random effects handle non-independence
@@ -873,6 +915,8 @@ gg1 <- ggplot(data_T_air_14cm_day, aes(x = type, y = T_air_14cm, fill = type)) +
 gg1
 ```
 
+Model comparing air temperature at 1m50 during day according to logging history modalities
+
 ```{r}
 # Model: all daily values, random effects handle non-independence
 mod2 <- lmer(T_air_1m50 ~ type + (1 | Transect/id_capteur) + (1 | Date),
@@ -922,6 +966,8 @@ gg2 <- ggplot(data_T_air_1m50_day, aes(x = type, y = T_air_1m50, fill = type)) +
 
 gg2
 ```
+
+Model of soil temperature at 16 cm during day according to logging history modalities.
 
 ```{r}
 # Model: all daily values, random effects handle non-independence
@@ -973,6 +1019,8 @@ gg3 <- ggplot(data_T_soil_16cm_day, aes(x = type, y = T_soil_16cm, fill = type))
 gg3
 ```
 
+Model of soil temperature at 26 cm during day according to logging history modalities.
+
 ```{r}
 # Model: all daily values, random effects handle non-independence
 mod4 <- lmer(T_soil_26cm ~ type + (1 | Transect/serial_number) + (1 | Date),
@@ -1022,6 +1070,8 @@ gg4 <- ggplot(data_T_soil_26cm_day, aes(x = type, y = T_soil_26cm, fill = type))
 
 gg4
 ```
+
+Model of air humidity during day according to logging history modalities.
 
 ```{r}
 # Model: all daily values, random effects handle non-independence
@@ -1073,6 +1123,8 @@ gg5 <- ggplot(data_H_air_day, aes(x = type, y = H_air, fill = type)) +
 gg5
 ```
 
+Model of soil humidity according during day according to logging history modalities.
+
 ```{r}
 # Model: all daily values, random effects handle non-independence
 mod6 <- lmer(H_soil ~ type + (1 | Transect/serial_number) + (1 | Date),
@@ -1123,6 +1175,8 @@ gg6 <- ggplot(data_H_soil_day, aes(x = type, y = H_soil, fill = type)) +
 gg6
 ```
 
+Model of canopy openness according to logging history modalities.
+
 ```{r}
 anov7 <- lm(CO_mean_09.25 ~ type, data = CO)
 shapiro.test(anov7$residuals) # not normal
@@ -1165,7 +1219,9 @@ gg7 <- ggplot(CO, aes(x = type, y = CO_mean_09.25, fill = type)) +
 gg7
 ```
 
-### graphics
+### Graphics
+
+We group all the graphs together for the appendix
 
 ```{r}
 (gg1 + gg2) / (gg3 + gg4) / (gg5 + gg6) / (gg7 + plot_spacer()) +
@@ -1192,9 +1248,7 @@ ggsave("graph.png")
 
 # Part 2 : Germination of new seedlings
 
-We first test all the following models with 4 logging modalities : EX2024, EX2020, CONTROL and CONTROL_CHABLIS.
-After analyzed all the results, it seems not necessary to discriminate the natural gap control and the control.
-Therefore, the results present in this article discriminate only 3 logging modalities : EX2024, EX2020 and the CONTROL (which include the natural gap).
+Import of data and selection of the variables used in this model.
 
 ```{r}
 DATA = read.csv("ARTEMIA_seedling_monitoring_ALLDATA_09_2026.csv", header=T, sep=",", dec=".") # import all the data we have treated
@@ -1207,7 +1261,9 @@ Plot_char = read.csv("charachteristics_plot.csv", header=T, sep=",", dec=".")
 
 # We will work only on the new seedlings that have appeared between march and september 2026
 Natality_analysis = subset(DATA, DATA$Bague >= 2000)
-Natality_analysis = Data_Orange %>% count(Placette)
+
+Natality_analysis = Natality_analysis %>% count(Placette)
+
 Natality_analysis = Natality_analysis[-c(46,47), ] # delete TZ
 Natality_analysis$Logging = Plot_char$type[match(Natality_analysis$Placette,Plot_char$Placette)]
 Natality_analysis$Density = Density_seedlings$n[match(Natality_analysis$Placette, Density_seedlings$Placette)]
@@ -1216,7 +1272,7 @@ Natality_analysis$Logging = ifelse(Natality_analysis$Logging=="CONTROL_CHABLIS",
 Natality_analysis$n[is.na(Natality_analysis$n)] =0
 ```
 
-We therefore chose to use two separate models to investigate the effects of seedling density and logging.
+We chose to use two separate models to investigate the effects of seedling density and logging.
 This distinction is important because these two effects are hierarchical: logging practices can directly influence the density of seedlings observed within the plots.
 Consequently, seedling density may partly reflect the effects of logging, rather than representing an entirely independent factor.
 Using separate models therefore allows us to disentangle these effects and assess their respective contributions.
@@ -1304,7 +1360,7 @@ anova(model_negbin_Logged)
 
 The inclusion of Logging significantly improved the fit of the negative binomial model compared to the null model (Likelihood Ratio Test: χ² = 21.47, df = 2, p \< 0.001), indicating that logging status significantly influences the response variable.
 
-We chech if the data really follow a negative binomiale law.
+We chech if the data really follow a negative binomial law.
 
 ```{r}
 model_negbin_Logged |>
@@ -1322,16 +1378,15 @@ model_negbin_Logged |>
   performance::check_overdispersion()
 ```
 
-No overdispersion.
+No overdispersion is observed
 
-So we can now to post-hoc test to understand the effect of each logging modalities on the avearage number of new seedlings per plot.
-
-We can now test per pairs with emmeans
+So we can now do the post-hoc test to understand the effect of each logging modalities on the average number of new seedlings per plot.
+We perform pairwise comparisons.
 
 ```{r}
-emm = emmeans(model_negbin_Logged,"Logging",type="response")
+emm = emmeans(model_negbin_Logged,"Logging",type="response") # obtain the adjusted means
 summary(emm, type ="response")
-pairs = pairs(emm,adjust = "tukey")
+pairs = pairs(emm,adjust = "tukey") # comparisons two by two
 summary(pairs)
 pairs = as.data.frame(pairs) 
 ```
@@ -1447,10 +1502,10 @@ We test if the variable explain significantly the number of seedlings per 10m2
 Anova(model_negbin_density) # the type significaly explain the differences of new number of seedlings per plot
 ```
 
-Graphic representation
+Graphic representation : We generate a density vector and use our model to predict the response variable, thereby obtaining the theoretical curve describing the relationship under investigation.
 
 ```{r}
-# Create value
+# Create value 
 newdata = data.frame(Density = seq(min(Natality_analysis$Density),
                 max(Natality_analysis$Density),
                 length.out = 100))
@@ -1477,6 +1532,8 @@ p2
 
 ## Study the characteristics of the new individuals
 
+First we select the variables we want to study
+
 ```{r}
 New_character = select(Data_Orange,Placette,Bague,Folmax_09.26,D_moy_09.26,N_feuil_09.26,Haut_cm_09.26) # selection of the variable of interest
 
@@ -1490,14 +1547,14 @@ New_character$Logging = ifelse(New_character$Logging=="CONTROL_CHABLIS","CONTROL
 
 ```
 
-We will explore by plot :
+We will explore the relations between variables with plots :
 
 ```{r}
 boxplot(New_character$D_moy_09.26~New_character$Logging) # seems to be bigger for exploited area
 boxplot(New_character$Haut_cm_09.26~New_character$Logging)# not a lot of difference
 ```
 
-Now starting the models
+Now, we start the models
 
 ### Diameter
 
@@ -1555,7 +1612,7 @@ kruskal.test(Haut_cm_09.26 ~ Logging, data  = New_character) # significant diffe
 
 # Then post-hoc test
 
-# Test par paires avec détails
+# Test by pairs
 wilcox_test(New_character,Haut_cm_09.26~Logging, paired = F, p.adjust.method = "holm")
 pairwise.wilcox.test(New_character$Haut_cm_09.26, New_character$Logging, paired = F)
 
@@ -1618,10 +1675,78 @@ letters_height= get_letters(test_height)
 
 summary_data = New_character %>%group_by(Logging) %>% summarise(D_moy_09.26 = paste0(round(median(D_moy_09.26, na.rm = TRUE), 1)," [", round(quantile(D_moy_09.26, 0.25, na.rm = TRUE), 1),"–",round(quantile(D_moy_09.26, 0.75, na.rm = TRUE), 1),"]"),Haut_cm_09.26 = paste0(round(median(Haut_cm_09.26, na.rm = TRUE), 1)," [",round(quantile(Haut_cm_09.26, 0.25, na.rm = TRUE), 1), "–", round(quantile(Haut_cm_09.26, 0.75, na.rm = TRUE), 1), "]"), .groups = "drop")
 
-results_table = summary_data %>% left_join(letters_diameter, by = "Logging") %>% rename(letter_diameter = letters) %>%left_join(letters_height, by = "Logging") %>% rename(letter_height = letters) %>%
-  mutate(D_moy_09.26 = paste(D_moy_09.26, "(", letter_diameter, ")"), Haut_cm_09.26 = paste(Haut_cm_09.26, "(", letter_height, ")")) %>% select(  Logging, D_moy_09.26,Haut_cm_09.26)
 
-final_table = results_table %>%gt() %>%cols_label(D_moy_09.26 = "Diameter (mm)", Haut_cm_09.26 = "Height (cm)" ) %>%cols_align( align = "center",columns = everything())
+results_table = summary_data %>%
+  left_join(letters_diameter, by = "Logging") %>%
+  rename(letter_diameter = letters) %>%
+  left_join(letters_height, by = "Logging") %>%
+  rename(letter_height = letters) %>%
+  mutate(
+    D_moy_09.26 = paste0(
+      D_moy_09.26, " (**", letter_diameter, "**)"
+    ),
+    Haut_cm_09.26 = paste0(
+      Haut_cm_09.26, " (**", letter_height, "**)"
+    )
+  ) %>%
+  dplyr::select(Logging, D_moy_09.26, Haut_cm_09.26)
+
+
+final_table = results_table %>%
+  gt() %>%
+  
+  # Column names
+  cols_label(
+    D_moy_09.26 = "Diameter (mm)",
+    Haut_cm_09.26 = "Height (cm)"
+  ) %>%
+  
+  # Render bold letters
+  fmt_markdown(
+    columns = c(D_moy_09.26, Haut_cm_09.26)
+  ) %>%
+  
+  # Center the values
+  cols_align(
+    align = "center",
+    columns = everything()
+  ) %>%
+  
+  # Bold first column
+  tab_style(
+    style = cell_text(weight = "bold"),
+    locations = cells_body(columns = Logging)
+  ) %>%
+  
+  # Borders around all cells
+  tab_style(
+    style = cell_borders(
+      sides = "all",
+      color = "black",
+      weight = px(1),
+      style = "solid"
+    ),
+    locations = cells_body(columns = everything())
+  ) %>%
+  
+  # Borders around column headings
+  tab_style(
+    style = cell_borders(
+      sides = "all",
+      color = "black",
+      weight = px(1),
+      style = "solid"
+    ),
+    locations = cells_column_labels(columns = everything())
+  ) %>%
+  tab_options(
+    table.font.size = px(18),
+    data_row.padding = px(18),
+    heading.title.font.size = px(18),
+    table.width = pct(80)
+  )
+
+
 
 final_table
 
@@ -1630,7 +1755,7 @@ final_table
 
 # Analyse the mortality of the seedlings
 
-First selected the variable and creat variable for seedling densité par placette and pourcentage of herbivorie per seedlings
+First, we select the variable and create variable for seedling density per plot and % of herbivory per seedlings
 
 ```{r}
 # Prepare the data set 
@@ -1644,7 +1769,7 @@ DATA_mortality = subset(DATA_mortality, DATA_mortality$Type !="CONTROL_GENET")
 # Add the variable of density per 10m2 (chose the number of seedlings in 09.2025)
 DATA_mortality$Density = Density_seedlings$n[match(DATA_mortality$Placette, Density_seedlings$Placette)]
 
-# Creat 1 colonne for foliole max 
+# Create 1 colonne for leaflet max 
 DATA_mortality$Folmax = ifelse(is.na(DATA_mortality$Folmax_09.25), DATA_mortality$Folmax_03.26, DATA_mortality$Folmax_09.25)
 
 # Create the variable of herbivory when we see the plant for the first time
@@ -1695,7 +1820,7 @@ DATA_mortality_final = na.omit(DATA_mortality_final)
 
 ```
 
-Now we can creat our model
+Now we can create our model
 
 ```{r}
 nul_model_mortality = glmer(Etat ~1 + (1 | Placette), data=DATA_mortality_final,family = binomial(link="logit"))
@@ -1736,6 +1861,9 @@ Conclusion : herbivory and density are not significant.
 
 The best model is with diameter and logging, without interaction.
 
+We tested using the number of leaf and leaflet but the model failed to converge.
+Therefore, we prefer to use diameter as a proxy of age.
+
 Best model
 
 ```{r}
@@ -1748,16 +1876,6 @@ We do emmeans test
 
 ```{r}
 emmeans(model_mortality, pairwise ~  Logging, type = "response",adjust = "tukey", mode="only")
-```
-
-Graphics mortality according to the diameter
-
-```{r}
-ggplot(DATA_mortality_final, aes(x = Diameter, y = Etat)) + geom_point(alpha=1/2, size =1) +
-  stat_smooth(method = "glm", method.args = list(family=binomial), se = TRUE) + xlab("Diameter") +
-  ylab("Probability of survival") +
-  ggtitle("Probability of survivial of  D. guyanensis seedlings according to diameter")+theme_minimal() +   theme(plot.title = element_text(colour = "black", face = "bold")) + annotate("text",x=7,y=0.75, label = "Chisq = 56.184,p-value = 6.599e-14",)
-
 ```
 
 Graphic of the probability of survival according to the logged parameter
@@ -1784,10 +1902,7 @@ p3 = ggplot(Fig4, aes(x = Logging, y = prob)) +geom_point( aes(color = Logging),
   scale_y_continuous(expand = expansion(mult = c(0.05, 0.18))) +
   theme_minimal(base_size = 14)
 p3
-ggsave("Fig3.png",
-       plot = p3,
-       width = 14, height = 8
-)
+
 
 ```
 
@@ -1869,9 +1984,12 @@ p4 = ggplot(pop_increase_raw_bis, aes(x = Logging, y = Net_increase, fill = Logg
   labs( y = "Net increase", x = NULL ) +
   theme_light()
 p4 
-ggsave("Fig4.png",
-       plot = p4,
-       width = 14, height = 8
-)
 
+
+```
+
+Mean of each modalities
+
+```{r}
+pop_increase_raw_bis %>% group_by(Logging) %>% summarise(mean(Net_increase))
 ```
